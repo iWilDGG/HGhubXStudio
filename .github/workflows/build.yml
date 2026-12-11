@@ -20,7 +20,14 @@ jobs:
         with:
           gradle-version: '8.9'
       - name: Run shared KMP JVM unit tests
-        run: gradle :shared:desktopTest
+        run: |
+          set -o pipefail
+          if ! gradle :shared:desktopTest --console=plain 2>&1 | tee /tmp/gradle-jvm.log; then
+            grep -E "(^e: |^> Task |FAILURE:|What went wrong:|^\* |FAILED|AssertionError|Exception)" /tmp/gradle-jvm.log | tail -n 10 | while IFS= read -r line; do
+              echo "::error::$line"
+            done
+            exit 1
+          fi
 
   build-android:
     name: Build Android APK
@@ -127,10 +134,24 @@ jobs:
           gradle-version: '8.9'
 
       - name: Run shared KMP unit tests on iOS Simulator
-        run: gradle :shared:iosSimulatorArm64Test
+        run: |
+          set -o pipefail
+          if ! gradle :shared:iosSimulatorArm64Test --console=plain 2>&1 | tee /tmp/gradle-ios-test.log; then
+            grep -E "(^e: |^> Task |FAILURE:|What went wrong:|^\* |FAILED|AssertionError|Exception)" /tmp/gradle-ios-test.log | tail -n 10 | while IFS= read -r line; do
+              echo "::error::$line"
+            done
+            exit 1
+          fi
 
       - name: Assemble HGhubXShared Release XCFramework (iosArm64 + iosSimulatorArm64)
-        run: gradle :shared:assembleHGhubXSharedReleaseXCFramework
+        run: |
+          set -o pipefail
+          if ! gradle :shared:assembleHGhubXSharedReleaseXCFramework --console=plain 2>&1 | tee /tmp/gradle-ios-xcf.log; then
+            grep -E "(^e: |^> Task |FAILURE:|What went wrong:|^\* |FAILED|Exception)" /tmp/gradle-ios-xcf.log | tail -n 10 | while IFS= read -r line; do
+              echo "::error::$line"
+            done
+            exit 1
+          fi
 
       - name: Install XcodeGen & generate Xcode project
         run: |

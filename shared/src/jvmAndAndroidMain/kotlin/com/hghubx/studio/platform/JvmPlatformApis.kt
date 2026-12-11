@@ -59,7 +59,7 @@ actual class PlatformFile {
     actual val absolutePath: String get() = jvmFile.absolutePath
     actual val name: String get() = jvmFile.name
     actual val nameWithoutExtension: String get() = jvmFile.nameWithoutExtension
-    actual val parentFile: PlatformFile? get() = jvmFile.parentFile?.let(::PlatformFile)
+    actual val parentFile: PlatformFile? get() = jvmFile.parentFile?.let { PlatformFile(it) }
     actual val isFile: Boolean get() = jvmFile.isFile
     actual val isDirectory: Boolean get() = jvmFile.isDirectory
 
@@ -72,7 +72,7 @@ actual class PlatformFile {
 
     actual fun listFiles(filter: ((PlatformFile) -> Boolean)?): List<PlatformFile> {
         val raw = jvmFile.listFiles() ?: return emptyList()
-        val mapped = raw.map(::PlatformFile)
+        val mapped = raw.map { PlatformFile(it) }
         return if (filter == null) mapped else mapped.filter(filter)
     }
 
