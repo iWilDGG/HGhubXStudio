@@ -1,5 +1,7 @@
 package com.hghubx.studio.platform
 
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import org.bouncycastle.crypto.params.Ed25519PrivateKeyParameters
 import org.bouncycastle.crypto.params.Ed25519PublicKeyParameters
 import org.bouncycastle.crypto.signers.Ed25519Signer
@@ -16,6 +18,8 @@ import java.util.zip.GZIPInputStream
 import java.util.zip.GZIPOutputStream
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
+
+actual val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
 
 actual class AtomicBoolean actual constructor(initial: Boolean) {
     private val delegate = java.util.concurrent.atomic.AtomicBoolean(initial)

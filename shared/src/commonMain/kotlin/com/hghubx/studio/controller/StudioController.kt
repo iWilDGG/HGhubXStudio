@@ -21,9 +21,9 @@ import com.hghubx.studio.model.ThemeMode
 import com.hghubx.studio.platform.AtomicBoolean
 import com.hghubx.studio.platform.PlatformFile
 import com.hghubx.studio.platform.PlatformLock
+import com.hghubx.studio.platform.ioDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.IO
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
@@ -209,7 +209,7 @@ class StudioController(
 
     fun importPickedFile(file: PlatformFile) {
         scope.launch {
-            val result = withContext(Dispatchers.IO) {
+            val result = withContext(ioDispatcher) {
                 runCatching {
                     val bytes = file.readBytes()
                     val decoded = HghubxCrypto.decodeShareOrJson(bytes.decodeToString())
@@ -229,7 +229,7 @@ class StudioController(
 
     fun importPickedBytes(bytes: ByteArray) {
         scope.launch {
-            val result = withContext(Dispatchers.IO) {
+            val result = withContext(ioDispatcher) {
                 runCatching {
                     filesRoot.mkdirs()
                     val importFile = PlatformFile(filesRoot, "imported-source.txt")
@@ -251,7 +251,7 @@ class StudioController(
 
     fun verifyPickedFile(file: PlatformFile) {
         scope.launch {
-            val text = withContext(Dispatchers.IO) {
+            val text = withContext(ioDispatcher) {
                 runCatching {
                     val raw = file.readText()
                     val decoded = HghubxCrypto.decodeShareOrJson(raw)
@@ -264,7 +264,7 @@ class StudioController(
 
     fun verifyPickedBytes(bytes: ByteArray) {
         scope.launch {
-            val text = withContext(Dispatchers.IO) {
+            val text = withContext(ioDispatcher) {
                 runCatching {
                     val raw = bytes.decodeToString()
                     val decoded = HghubxCrypto.decodeShareOrJson(raw)
@@ -279,7 +279,7 @@ class StudioController(
         if (_uiState.value.busy) return
         val s = I18n.get(_uiState.value.lang)
         scope.launch {
-            val msg = withContext(Dispatchers.IO) {
+            val msg = withContext(ioDispatcher) {
                 runCatching {
                     pluginsDir.mkdirs()
                     val outBundle = PlatformFile(pluginsDir, "hghubx-merged-bundle.json")
@@ -309,7 +309,7 @@ class StudioController(
         }
         appendLog(s.logStartCheck)
 
-        activeJob = scope.launch(Dispatchers.IO) {
+        activeJob = scope.launch(ioDispatcher) {
             try {
                 var h = 0; var b = 0; var cf = 0; var d = 0
                 val rows = ArrayList<CheckEntry>()
@@ -382,7 +382,7 @@ class StudioController(
         appendLog(if (useAi) s.msgAiBuilding else s.msgBuilding)
         _uiState.update { it.copy(busy = true) }
 
-        activeJob = scope.launch(Dispatchers.IO) {
+        activeJob = scope.launch(ioDispatcher) {
             try {
                 val built = if (useAi) {
                     AiBuilder.buildWebsiteWithAi(

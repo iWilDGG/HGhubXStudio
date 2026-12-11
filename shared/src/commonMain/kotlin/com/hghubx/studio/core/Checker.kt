@@ -2,17 +2,16 @@ package com.hghubx.studio.core
 
 import com.hghubx.studio.model.I18n
 import com.hghubx.studio.model.Lang
+import com.hghubx.studio.platform.AtomicBoolean
+import com.hghubx.studio.platform.AtomicInteger
+import com.hghubx.studio.platform.JSONObject
+import com.hghubx.studio.platform.ioDispatcher
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.IO
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
-import com.hghubx.studio.platform.JSONObject
-import com.hghubx.studio.platform.AtomicBoolean
-import com.hghubx.studio.platform.AtomicInteger
 
 enum class HealthStatus {
     HEALTHY,
@@ -215,7 +214,7 @@ object Checker {
             if (cancelFlag.get()) {
                 CheckEntry(src.index, src.id, src.name, src.host, HealthStatus.CANCELLED, 0, 0, 0, 0, originForReferer, "用户取消")
             } else {
-                CheckEntry(src.index, src.id, src.name, src.host, HealthStatus.DEAD, 0, 0, 0, 0, originForReferer, e.javaClass.simpleName)
+                CheckEntry(src.index, src.id, src.name, src.host, HealthStatus.DEAD, 0, 0, 0, 0, originForReferer, e::class.simpleName ?: "Error")
             }
         }
     }
@@ -285,7 +284,7 @@ object Checker {
                 if (cancelFlag.get()) {
                     return CheckEntry(src.index, src.id, src.name, src.host, HealthStatus.CANCELLED, 0, 0, 0, 0, src.primaryOrigin, "用户取消")
                 }
-                lastErr = e.javaClass.simpleName
+                lastErr = e::class.simpleName ?: "Error"
             }
         }
 
@@ -311,7 +310,7 @@ object Checker {
         val clampedTimeout = timeoutMs.coerceIn(1000, 120000)
 
         val deferred = sources.map { src ->
-            async(Dispatchers.IO) {
+            async(ioDispatcher) {
                 sem.withPermit {
                     val entry = probeSingleSource(src, clampedTimeout, cancelFlag)
                     val done = doneCounter.incrementAndGet()

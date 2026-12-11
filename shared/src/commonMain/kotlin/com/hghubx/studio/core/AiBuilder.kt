@@ -154,7 +154,7 @@ object AiBuilder {
         val aiRes = try {
             HttpClient.postJson(cfg.endpoint, reqBody, cfg.bearer, opts.timeoutMs)
         } catch (e: Exception) {
-            return fallbackWithNote(opts, ks, e.javaClass.simpleName)
+            return fallbackWithNote(opts, ks, e::class.simpleName ?: "Error")
         }
 
         if (aiRes.status !in 200..299) {

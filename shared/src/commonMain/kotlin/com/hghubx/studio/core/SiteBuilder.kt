@@ -850,7 +850,7 @@ module.exports = {
             val imgCnt = navPair?.second?.size ?: 0
             log.append("[网页探测] HTTP $htmlStatus | 延迟 ${latencyMs}ms | 提取导航分类 $navCnt 个 | 封面域名 $imgCnt 个 | WAF/CF: ${if (cfDetected) "是" else "否"}\n")
         } catch (e: Exception) {
-            log.append("[网页探测] 直连异常 (${e.javaClass.simpleName})，仍将生成可配置线路插件模板\n")
+            log.append("[网页探测] 直连异常 (${e::class.simpleName ?: "Error"})，仍将生成可配置线路插件模板\n")
         }
 
         val netMode = when {

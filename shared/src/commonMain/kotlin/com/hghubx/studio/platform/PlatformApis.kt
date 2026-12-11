@@ -1,8 +1,11 @@
 package com.hghubx.studio.platform
 
 import com.hghubx.studio.core.HttpResponse
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlin.io.encoding.Base64
 import kotlin.io.encoding.ExperimentalEncodingApi
+
+expect val ioDispatcher: CoroutineDispatcher
 
 expect class AtomicBoolean(initial: Boolean = false) {
     fun get(): Boolean

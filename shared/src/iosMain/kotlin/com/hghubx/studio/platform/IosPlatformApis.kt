@@ -47,7 +47,12 @@ import platform.zlib.inflate
 import platform.zlib.inflateEnd
 import platform.zlib.inflateInit2_
 import platform.zlib.z_stream
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
 import kotlin.concurrent.AtomicInt
+
+actual val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
 
 actual class AtomicBoolean actual constructor(initial: Boolean) {
     private val delegate = AtomicInt(if (initial) 1 else 0)

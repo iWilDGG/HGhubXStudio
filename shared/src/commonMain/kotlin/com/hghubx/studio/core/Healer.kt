@@ -2,18 +2,17 @@ package com.hghubx.studio.core
 
 import com.hghubx.studio.model.APP_VERSION
 import com.hghubx.studio.model.Lang
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.IO
+import com.hghubx.studio.platform.AtomicBoolean
+import com.hghubx.studio.platform.AtomicInteger
+import com.hghubx.studio.platform.JSONObject
+import com.hghubx.studio.platform.PlatformFile
+import com.hghubx.studio.platform.PlatformZip
+import com.hghubx.studio.platform.ioDispatcher
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
-import com.hghubx.studio.platform.JSONObject
-import com.hghubx.studio.platform.PlatformFile
-import com.hghubx.studio.platform.PlatformZip
-import com.hghubx.studio.platform.AtomicBoolean
-import com.hghubx.studio.platform.AtomicInteger
 
 data class ReplacementCandidate(
     val name: String,
@@ -284,7 +283,7 @@ object Healer {
                 val sem = Semaphore(6)
                 val foundCnt = AtomicInteger(0)
                 val builtList = candidates.map { (cand, chost) ->
-                    async(Dispatchers.IO) {
+                    async(ioDispatcher) {
                         sem.withPermit {
                             if (opts.cancelFlag?.get() == true || foundCnt.get() >= wantRep) return@withPermit null
                             val built = runCatching {
@@ -349,7 +348,8 @@ object Healer {
 
     fun mergeFolderToBundle(folder: PlatformFile, outBundleFile: PlatformFile): Int {
         val jsonFiles = folder.listFiles { f -> f.isFile && f.name.endsWith(".json", ignoreCase = true) }
-            ?.sortedBy { it.name } ?: return 0
+            .sortedBy { it.name }
+        if (jsonFiles.isEmpty()) return 0
         val seenIds = HashSet<String>()
         val pkgs = ArrayList<String>()
         for (f in jsonFiles) {
