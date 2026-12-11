@@ -1,69 +1,63 @@
-# HGhubX Studio v2.0.1 — 多平台版 (Android + Windows / Desktop 共用核心)
+# HGhubX Studio v2.0.1 — 全四端多平台版 (Android + Windows + macOS + iOS)
 
-由原始 Android 版重構為 **Android + Windows（Compose for Desktop）共用核心與 UI** 的多平台專案，完整保留所有核心能力並針對桌面寬螢幕最佳化排版。
+採用 **Kotlin Multiplatform (KMP) + Compose Multiplatform** 統一架構，四個平台共享同一份核心引擎、狀態控制器、多語系與 Material 3 UI。
 
 ## 專案模組架構
 
 ```text
 HGhubXStudio/
-├── core/          # 純 JVM 共用核心（0 Android 相依）：巡檢、自動修復、AI/本機製源、Ed25519 加簽驗簽、I18n、StudioController
-├── shared-ui/     # 共用 Compose Material 3 介面（自動適配手機直向與 Windows 寬螢幕左右分欄）
+├── shared/        # Kotlin Multiplatform + Compose Multiplatform 共用核心與 UI
+│   ├── commonMain/        # 巡檢、自動修復、AI/本機製源、Ed25519 加簽驗簽、KMP JSON、I18n、StudioController、StudioScreen
+│   ├── jvmAndAndroidMain/ # Android / Windows / macOS 共用 JVM 實作（OkHttp + BouncyCastle + java.util.zip）
+│   ├── iosMain/           # iOS 原生實作（NSURLSession + CoreCrypto SHA256/SHA512 + RFC 8032 Ed25519 + zlib GZIP/ZIP + UIKit 選檔/分享）
+│   └── commonTest/        # 跨 JVM 與 iOS 模擬器共用單元測試（含 RFC 8032 測試向量驗證）
 ├── androidApp/    # 原生 Android 應用（API 26–35，SharedPreferences + FileProvider 系統分享）
-└── desktopApp/    # 原生 Windows / macOS / Linux 桌面應用（Compose for Desktop，原生選檔視窗 + Explorer 定位輸出）
+├── desktopApp/    # 原生 Windows / macOS / Linux 桌面應用（Compose for Desktop，.exe / .msi / .dmg / .jar）
+└── iosApp/        # 原生 iOS SwiftUI 殼工程（XcodeGen + HGhubXShared.xcframework，支援 Files App 存取與系統分享）
 ```
 
-### 共用與平台差異對照
-| 層級 | 共用程度 | 實作方式 |
+### 四端平台適配對照
+| 平台 | 執行引擎與打包 | 設定儲存 / 檔案匯出 |
 | --- | --- | --- |
-| `core/` 業務引擎 & `StudioController` | **100% 共用** | 純 JVM Kotlin（OkHttp + BouncyCastle + Coroutines） |
-| `shared-ui/` Compose Material 3 畫面 | **100% 共用** | `StudioScreen.kt` 依視窗寬度自動切換手機單欄 / 桌面雙欄 |
-| 設定儲存 / 剪貼簿 / 檔案匯出 | **平台薄層** | `AndroidStudioPlatform`（SharedPreferences + FileProvider）vs `DesktopStudioPlatform`（`%APPDATA%\HGhubXStudio` + `explorer.exe /select`） |
-
-> **Windows 可攜模式（Portable Mode）**：在執行檔同目錄建立空檔案 `portable.flag`（或啟動參數加上 `-Dhghubx.portable=true`），所有設定、金鑰與輸出目錄都會保存在程式旁的 `hghubx-data/`。
+| **Android** | Android API 26–35（`.apk`） | `SharedPreferences` + `FileProvider` 系統分享 |
+| **Windows** | Compose Desktop + Bundled JRE（免安裝 `.zip` / `.msi` / `.jar`） | `%APPDATA%\HGhubXStudio`（支援 `portable.flag` 可攜模式）+ `explorer.exe /select` |
+| **macOS** | Compose Desktop + Bundled JRE（`.dmg` / `.jar`，相容 macOS 27 / Apple Silicon） | `~/Library/Application Support/HGhubXStudio` + `open -R` Finder 定位 |
+| **iOS** | Kotlin/Native + Compose Multiplatform（`HGhubXShared.xcframework` / `.ipa` / Simulator `.app`） | `NSUserDefaults` + `Documents`（支援「檔案」App）+ `UIActivityViewController` 分享 |
 
 ---
 
-## 建置與執行指令
+## 建置與測試指令
 
-環境需求：**JDK 17+**、**Gradle 8.9**（或直接用 **Android Studio / IntelliJ IDEA** 開啟本目錄）。
-
-### 1. 執行共用核心單元測試（不需要 Android SDK）
+### 1. 共用核心單元測試（JVM 與 iOS 模擬器）
 ```bash
-gradle :core:test
+gradle :shared:desktopTest
+gradle :shared:iosSimulatorArm64Test   # 需 macOS + Xcode
 ```
 
-### 2. Windows 桌面版開發執行與打包
-在 Windows PowerShell 可直接使用內附腳本 [`build-windows.ps1`](./build-windows.ps1)：
-
-```powershell
-# 直接啟動桌面版視窗
-.\build-windows.ps1 -Target run
-
-# 打包免安裝綠色版（內含精簡 JRE 與 HGhubX Studio.exe，無須安裝 Java）
-.\build-windows.ps1 -Target portable
-
-# 打包 Windows MSI / EXE 安裝檔（需安裝 WiX Toolset）
-.\build-windows.ps1 -Target msi
-
-# 打包單一可執行 JAR（需目標電腦有 Java 17+）
-.\build-windows.ps1 -Target jar
-```
-
-或直接呼叫 Gradle：
-```powershell
+### 2. Windows / macOS 桌面版
+```bash
 gradle :desktopApp:run
-gradle :desktopApp:createDistributable
-gradle :desktopApp:packageMsi
-gradle :desktopApp:packageUberJarForCurrentOS
+gradle :desktopApp:createDistributable # Windows 免安裝版 (.exe + JRE)
+gradle :desktopApp:packageMsi          # Windows MSI
+gradle :desktopApp:packageDmg          # macOS DMG
 ```
+Windows 亦可使用內附的 [`build-windows.ps1`](./build-windows.ps1)。
 
-### 3. Android 版建置
-```powershell
+### 3. Android 版
+```bash
 gradle :androidApp:testDebugUnitTest :androidApp:assembleDebug
 ```
 
-### 4. GitHub Actions 自動雲端編譯（免本機 Windows 環境）
-專案已內附 [`.github/workflows/build.yml`](./.github/workflows/build.yml)，推送至 GitHub 後會自動：
-- 執行 `:core:test`
-- 在 `windows-latest` 自動編譯出 **Windows 免安裝 `.zip`、`.msi` 安裝檔、Fat `.jar`**
-- 在 `ubuntu-latest` 自動編譯出 **Android Debug `.apk`**
+### 4. iOS 版（macOS + Xcode + XcodeGen）
+```bash
+gradle :shared:assembleHGhubXSharedReleaseXCFramework
+cd iosApp && xcodegen generate
+open HGhubXStudio.xcodeproj
+```
+
+### 5. GitHub Actions 自動雲端四端編譯
+每次推送至 `main` 後，[`.github/workflows/build.yml`](./.github/workflows/build.yml) 會自動產出四份 Artifacts：
+- `HGhubX-Studio-v2.0.1-Windows`（免安裝 `.zip` + `.msi` + `.jar`）
+- `HGhubX-Studio-v2.0.1-macOS`（`.dmg` + `.jar`）
+- `HGhubX-Studio-v2.0.1-Android-APK`（`.apk`）
+- `HGhubX-Studio-v2.0.1-iOS`（未簽章 `.ipa` + iOS Simulator `.app.zip` + `HGhubXShared.xcframework.zip`）

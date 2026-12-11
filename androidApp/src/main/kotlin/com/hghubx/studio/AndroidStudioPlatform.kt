@@ -7,7 +7,7 @@ import android.content.Context
 import android.content.Intent
 import androidx.core.content.FileProvider
 import com.hghubx.studio.controller.StudioPlatform
-import java.io.File
+import com.hghubx.studio.platform.PlatformFile
 
 class AndroidStudioPlatform(
     private val application: Application,
@@ -16,7 +16,7 @@ class AndroidStudioPlatform(
 
     override val platformName: String = "Android"
     override val isDesktop: Boolean = false
-    override val filesRoot: File = application.filesDir
+    override val filesRoot: PlatformFile = PlatformFile(application.filesDir)
 
     override fun loadPrefs(): Map<String, String> {
         val result = LinkedHashMap<String, String>()
@@ -43,9 +43,10 @@ class AndroidStudioPlatform(
         cm.setPrimaryClip(ClipData.newPlainText(label, text))
     }
 
-    override fun openOrShareFile(file: File, chooserTitle: String): String? {
-        val uri = FileProvider.getUriForFile(application, "${application.packageName}.fileprovider", file)
-        val mime = if (file.name.endsWith(".zip", ignoreCase = true)) "application/zip" else "application/json"
+    override fun openOrShareFile(file: PlatformFile, chooserTitle: String): String? {
+        val jvmFile = file.jvmFile
+        val uri = FileProvider.getUriForFile(application, "${application.packageName}.fileprovider", jvmFile)
+        val mime = if (jvmFile.name.endsWith(".zip", ignoreCase = true)) "application/zip" else "application/json"
         val shareIntent = Intent(Intent.ACTION_SEND).apply {
             type = mime
             putExtra(Intent.EXTRA_STREAM, uri)

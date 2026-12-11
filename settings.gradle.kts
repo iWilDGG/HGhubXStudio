@@ -21,6 +21,6 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "HGhubXStudio"
-include(":core")
+include(":shared")
 include(":androidApp")
 include(":desktopApp")

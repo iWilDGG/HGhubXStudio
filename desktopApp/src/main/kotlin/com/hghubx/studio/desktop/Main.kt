@@ -14,6 +14,7 @@ import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
 import com.hghubx.studio.controller.StudioController
 import com.hghubx.studio.model.I18n
+import com.hghubx.studio.platform.PlatformFile
 import com.hghubx.studio.ui.StudioScreen
 import java.awt.Color
 import java.awt.Dimension
@@ -62,14 +63,14 @@ fun main() {
                     pickLocalSourceFile(
                         parent = window,
                         title = strings.btnPickFile,
-                        onSelected = controller::importPickedFile
+                        onSelected = { controller.importPickedFile(PlatformFile(it)) }
                     )
                 },
                 onPickVerifyFile = {
                     pickLocalSourceFile(
                         parent = window,
                         title = strings.btnVerify,
-                        onSelected = controller::verifyPickedFile
+                        onSelected = { controller.verifyPickedFile(PlatformFile(it)) }
                     )
                 }
             )
@@ -108,13 +109,10 @@ private fun createStudioIconPainter(): Painter {
     val g = img.createGraphics()
     try {
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON)
-        // Dark background matching Android ic_launcher.xml
         g.color = Color(0x1E, 0x1E, 0x1E)
         g.fillRoundRect(0, 0, size, size, 24, 24)
-        // Cyan rounded media rectangle (#4CC2FF)
         g.color = Color(0x4C, 0xC2, 0xFF)
         g.fillRoundRect(18, 30, 92, 68, 16, 16)
-        // Dark play triangle (#18181A)
         g.color = Color(0x18, 0x18, 0x1A)
         val triangle = Polygon(
             intArrayOf(52, 84, 52),

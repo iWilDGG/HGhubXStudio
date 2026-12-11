@@ -1,0 +1,32 @@
+name: HGhubXStudio
+options:
+  bundleIdPrefix: com.hghubx
+  deploymentTarget:
+    iOS: "15.0"
+
+targets:
+  HGhubXStudio:
+    type: application
+    platform: iOS
+    deploymentTarget: "15.0"
+    sources:
+      - path: iosApp
+        excludes:
+          - Info.plist
+    info:
+      path: iosApp/Info.plist
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.hghubx.studio
+        PRODUCT_NAME: HGhubXStudio
+        MARKETING_VERSION: "2.0.1"
+        CURRENT_PROJECT_VERSION: "20001"
+        SWIFT_VERSION: "5.0"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        ENABLE_BITCODE: "NO"
+        OTHER_LDFLAGS:
+          - "$(inherited)"
+          - "-lz"
+    dependencies:
+      - framework: ../shared/build/XCFrameworks/release/HGhubXShared.xcframework
+        embed: false

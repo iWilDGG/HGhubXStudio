@@ -1,6 +1,7 @@
 package com.hghubx.studio.desktop
 
 import com.hghubx.studio.controller.StudioPlatform
+import com.hghubx.studio.platform.PlatformFile
 import java.awt.Desktop
 import java.awt.Toolkit
 import java.awt.datatransfer.StringSelection
@@ -20,9 +21,10 @@ class DesktopStudioPlatform : StudioPlatform {
 
     override val isDesktop: Boolean = true
 
-    override val filesRoot: File = resolveDataRoot().also { it.mkdirs() }
+    private val jvmFilesRoot: File = resolveDataRoot().also { it.mkdirs() }
+    override val filesRoot: PlatformFile = PlatformFile(jvmFilesRoot)
 
-    private val prefsFile: File = File(filesRoot, "studio-settings.properties")
+    private val prefsFile: File = File(jvmFilesRoot, "studio-settings.properties")
 
     private fun resolveDataRoot(): File {
         val workingDir = File(System.getProperty("user.dir", "."))
@@ -62,7 +64,7 @@ class DesktopStudioPlatform : StudioPlatform {
     }
 
     override fun savePrefs(values: Map<String, String>) {
-        filesRoot.mkdirs()
+        jvmFilesRoot.mkdirs()
         val props = Properties()
         values.forEach { (k, v) -> props.setProperty(k, v) }
         prefsFile.bufferedWriter(StandardCharsets.UTF_8).use { writer ->
@@ -75,8 +77,8 @@ class DesktopStudioPlatform : StudioPlatform {
         clipboard.setContents(StringSelection(text), null)
     }
 
-    override fun openOrShareFile(file: File, chooserTitle: String): String {
-        val target = file.absoluteFile
+    override fun openOrShareFile(file: PlatformFile, chooserTitle: String): String {
+        val target = file.jvmFile.absoluteFile
         when {
             osNameLower.contains("win") -> {
                 if (target.isFile) {
