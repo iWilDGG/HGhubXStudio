@@ -467,13 +467,19 @@ object HghubxCrypto {
         var count = 0
         var i = 0
         while (i < raw.length && count < maxRunes) {
-            val cp = raw.codePointAt(i)
-            val charCount = Character.charCount(cp)
-            if (cp >= 0x20 && cp != '<'.code && cp != '>'.code) {
-                sb.appendCodePoint(cp)
+            val ch = raw[i]
+            if (ch.isHighSurrogate() && i + 1 < raw.length && raw[i + 1].isLowSurrogate()) {
+                sb.append(ch).append(raw[i + 1])
                 count++
+                i += 2
+            } else {
+                val cp = ch.code
+                if (cp >= 0x20 && cp != '<'.code && cp != '>'.code) {
+                    sb.append(ch)
+                    count++
+                }
+                i++
             }
-            i += charCount
         }
         return sb.toString()
     }
