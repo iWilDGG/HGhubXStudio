@@ -1,0 +1,5 @@
+<resources>
+    <style name="Theme.HGhubXStudio" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#1E1E1E</item>
+    </style>
+</resources>
