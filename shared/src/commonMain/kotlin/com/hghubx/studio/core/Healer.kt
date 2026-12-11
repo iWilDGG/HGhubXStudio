@@ -168,8 +168,6 @@ object Healer {
     private fun writeZip(outZip: PlatformFile, entries: List<Pair<String, ByteArray>>) {
         PlatformZip.writeZip(outZip, entries)
     }
-        }
-    }
 
     suspend fun autoHealAndExport(
         summary: CheckSummary,
